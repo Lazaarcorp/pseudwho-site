@@ -3,147 +3,501 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PseudWho — utilisez l'IA sans exposer vos données</title>
-<meta name="description" content="Extension Chrome qui repère les données personnelles avant leur envoi à ChatGPT, Claude ou Gemini et les remplace par des balises. 100 % local. Éditée par Lazaar Corp.">
+<title>PseudWho : utilisez l'IA sans dire qui</title>
+<meta name="description" content="Extension Chrome qui remplace les noms, numéros et autres données personnelles par des balises avant l'envoi à ChatGPT, Claude ou Gemini. 100 % local. Éditée par Lazaar Corp.">
 <link rel="canonical" href="https://pseudwho.fr/">
-<meta property="og:title" content="PseudWho — utilisez l'IA sans exposer vos données">
-<meta property="og:description" content="Extension Chrome qui repère les données personnelles avant leur envoi à ChatGPT, Claude ou Gemini et les remplace par des balises. 100 % local. Éditée par Lazaar Corp.">
+<meta property="og:title" content="PseudWho : utilisez l'IA sans dire qui">
+<meta property="og:description" content="Vos noms et numéros deviennent des balises avant de partir vers l'IA. 100 % local.">
 <meta property="og:url" content="https://pseudwho.fr/">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/Fredoka-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/PublicSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:'Fredoka';src:url(/assets/fonts/Fredoka-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:'Public Sans';src:url(/assets/fonts/PublicSans-Regular.woff2) format('woff2');font-weight:400 500;font-display:swap}
 @font-face{font-family:'Public Sans';src:url(/assets/fonts/PublicSans-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:'Public Sans';src:url(/assets/fonts/PublicSans-Bold.woff2) format('woff2');font-weight:700 800;font-display:swap}
-</style>
-<style>
-body{margin:0;background:#F7F3EA}
-a{color:#7D5E22}a:hover{color:#0F1B2D}
-.tag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F5E8C8;color:#7D5E22;border:1px solid #7D5E22;border-radius:4px;padding:1px 6px;white-space:nowrap}
-.hl{background:#FCF0DC;border-bottom:2px solid #C9973A;padding:0 2px}
+:root{--ink:#16141f;--night:#0d0c12;--violet:#a78bfa;--violet-ink:#6d4ed6;--canvas:#f5f5f8;--surface:#fff;--subtle:#f0eff5;--text2:#666278;--border:#dddbe4;--strong:#7b788b;--tag:#ede8fe}
+*{box-sizing:border-box}
+html{scroll-padding-top:88px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;z-index:20;background:#fff;color:var(--ink);padding:12px 16px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.55 'Public Sans',system-ui,sans-serif}
+h1,h2,h3,.display{font-family:'Fredoka','Public Sans',sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--violet-ink)}
+:focus-visible{outline:3px solid var(--violet-ink);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+header{position:fixed;inset:0 0 auto;z-index:10;padding:14px 0;border-bottom:1px solid var(--border);transition:background-color .25s,border-color .25s}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header[data-t=dark]{border-color:#3a3749}header[data-t=violet]{border-color:rgba(22,20,31,.35)}header[data-t=dark] :focus-visible,footer :focus-visible{outline-color:var(--violet)}
+header[data-t=violet] :focus-visible{outline-color:var(--ink)}
+header img{height:34px;display:block}
+header .logo-sombre{display:none}
+header[data-t=dark] .logo-sombre{display:block}
+header[data-t=dark] .logo-clair{display:none}
+header[data-t=violet] .logo-clair{filter:brightness(0)}
+header[data-t=light]{background:var(--canvas)}
+.pill{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--strong);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
+header[data-t=dark] .pill{background:transparent;color:#f2f1f6;border-color:#7d7a8c}
+header[data-t=violet] .pill{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Ouverture */
+#ouverture .stage{position:relative;min-height:100svh;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#owl{overflow:visible;height:min(62svh,560px);width:auto;display:block;fill:var(--violet)}
+.hint{display:none;position:absolute;bottom:20px;color:#b6b4c2;font-size:14px}
+.anim .hint{display:block}
+html:not(.anim) #owl{margin:19svh 0}
+#dot{display:none}
+.qa{align-self:stretch;background:var(--violet);min-height:80svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:24px;padding:96px 24px}
+.qa .q{font-size:clamp(96px,18vw,220px);line-height:1}
+.qa .a{font-size:clamp(28px,5vw,56px)}
+.qa img{height:72px;filter:brightness(0)}
+
+/* Remplacement */
+.step{min-height:80svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px;padding:88px 20px 40px}
+.step h2{font-size:clamp(34px,5.4vw,60px);max-width:1000px}
+.label{font-weight:600;color:var(--text2)}
+.msg{width:min(1040px,100%);background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:clamp(24px,5vw,56px) 20px;font-weight:500;font-size:clamp(20px,3.4vw,40px);line-height:2}
+.note{color:var(--text2);font-size:18px;min-height:28px}
+.v{background:var(--tag);border-radius:8px;padding:2px 8px;font-weight:600;white-space:nowrap}
+.t{display:inline-block;background:var(--tag);border-radius:999px;padding:0 16px;font-size:.84em;line-height:1.7;white-space:nowrap}
+
+section.block{padding:112px 0}
+.hero{text-align:center}
+.hero h1{font-size:clamp(44px,7.4vw,84px)}
+.kicker{display:inline-block;margin-bottom:20px;padding:6px 14px;border-radius:999px;background:var(--tag);font-weight:600;font-size:14px}
+.under{margin-top:12px;font-size:15px;color:var(--text2)}
+.lead{font-size:clamp(18px,2.2vw,22px);color:var(--text2);max-width:700px;margin:24px auto 0}
+form{margin:40px auto 0;display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:flex-end;text-align:left}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input{width:min(400px,calc(100vw - 48px));height:48px;border:1px solid var(--strong);border-radius:8px;padding:0 14px;font:inherit;background:var(--surface);color:var(--ink)}
+.btn{min-height:48px;border:0;border-radius:8px;padding:12px 22px;background:var(--ink);color:#fff;font:600 15px 'Public Sans',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{background:#2a2738}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.status{flex-basis:100%;text-align:center;font-weight:600;min-height:24px}
+
+/* Usages : l'extension montrée dans le navigateur */
+.usages{text-align:center}
+.usages h2,.proofs h2{font-size:clamp(34px,4.6vw,56px)}
+.seg{display:inline-flex;gap:4px;padding:4px;background:var(--subtle);border-radius:12px;margin:32px 0 20px}
+.seg button{border:1px solid transparent;background:none;border-radius:8px;min-height:44px;padding:10px 24px;font:600 16px 'Public Sans',sans-serif;color:var(--text2);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--surface);border-color:var(--strong);color:var(--ink)}
+.desc{font-size:20px;color:var(--text2);max-width:640px;margin:0 auto}
+.browser{margin-top:40px;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;text-align:left;box-shadow:0 24px 60px -40px rgba(22,20,31,.35)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--subtle);border-bottom:1px solid var(--border)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--border);box-shadow:16px 0 var(--border),32px 0 var(--border);margin-right:32px}
+.url{flex:1;background:var(--surface);border-radius:999px;padding:4px 14px;font-size:14px;color:var(--text2)}
+.ext{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--strong);border-radius:8px;padding:4px 10px}
+.ext svg{width:9px;height:21px;fill:var(--violet-ink)}
+.screen{display:grid;grid-template-columns:1fr 400px}
+.page{padding:32px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;min-height:380px}
+.composer{border:1px solid var(--strong);border-radius:20px;padding:18px 20px;line-height:2.2;min-height:104px}
+.composer .t{animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.state{font-size:14px;font-weight:600;color:var(--text2);min-height:44px}
+.panel{border-left:1px solid var(--border);padding:24px;display:flex;flex-direction:column;gap:16px;background:var(--canvas)}
+.panel img{height:28px;width:auto;align-self:flex-start}
+.panel h3{font:600 19px 'Public Sans',sans-serif}
+.bubble{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;line-height:2.2}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);font-size:15px}
+.row b{font-weight:600}
+.row .kept{display:block;color:var(--text2);font-size:13px}
+.link{background:none;border:1px solid var(--strong);border-radius:8px;min-height:36px;padding:6px 12px;font:600 14px 'Public Sans',sans-serif;color:var(--ink);cursor:pointer}
+.link:hover{background:var(--subtle)}
+[hidden]{display:none!important}
+
+/* Preuves */
+.proofs{background:var(--surface);border-block:1px solid var(--border)}
+.cols{display:grid;grid-template-columns:1fr;gap:64px;margin-top:56px}
+.cols h3{font-size:26px;margin-bottom:8px}
+.cols ul{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.cols li{color:var(--text2)}
+.cols li.pic{display:block}
+.pic svg{width:88px;height:88px;display:block;margin-bottom:16px}
+.cols li strong{display:block;color:var(--ink);font-size:18px}
+
+#attente{background:var(--ink);color:#f2f1f6;text-align:center}
+#attente h2{font-size:clamp(36px,5.4vw,60px)}
+#attente .btn{background:var(--violet);color:var(--ink)}
+#attente input{background:#24212f;color:#f2f1f6;border-color:#7d7a8c}
+#attente :focus-visible{outline-color:var(--violet)}
+#attente a{color:var(--violet)}
+.soft{color:#b6b4c2}
+.steps{list-style:none;counter-reset:e;padding:0;margin:40px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:900px}
+.steps li{counter-increment:e;color:#b6b4c2;border-top:1px solid #3a3749;padding-top:16px}
+.steps li::before{content:counter(e);display:block;font:600 32px 'Fredoka',sans-serif;color:var(--violet)}
+.show{margin-top:112px}
+.show h3{font-size:clamp(24px,3vw,34px)}
+.ticker{position:relative;height:clamp(110px,18vw,200px);margin-top:16px;overflow:hidden;font:600 clamp(44px,9vw,112px)/1 'Fredoka',sans-serif}
+.ticker span{position:absolute;left:50%;top:50%;white-space:nowrap;transition:transform .42s cubic-bezier(.5,0,.2,1),opacity .3s}
+.ticker .w{color:var(--violet)}.ticker .w.rest{color:#f2f1f6}.ticker .w.rest b{font-weight:600;color:var(--violet)}
+.ticker svg{position:absolute;left:50%;top:50%;width:.6em;height:1.4em;fill:var(--violet);transition:transform .42s cubic-bezier(.5,0,.2,1)}
+.ghost{background:none;border:1px solid #7d7a8c;border-radius:8px;min-height:44px;padding:10px 18px;color:#f2f1f6;font:600 14px 'Public Sans',sans-serif;cursor:pointer}
+footer{background:var(--night);color:#b6b4c2;font-size:14px;padding:40px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center}
+footer img{height:28px}
+footer a{color:#fff;margin-right:20px}
+
+@media (max-width:900px){
+  .screen{grid-template-columns:1fr}
+  .panel{border-left:0;border-top:1px solid var(--border)}
+  .page{min-height:0;padding:20px}
+}
+@media (max-width:820px){
+  .steps{grid-template-columns:1fr;gap:32px}.cols ul{grid-template-columns:1fr;gap:28px}.cols li.pic{display:grid;grid-template-columns:72px 1fr;gap:16px;align-items:center}.pic svg{width:72px;height:72px;margin:0}
+  section.block{padding:80px 0}
+  header img{height:28px}
+  header .pill{font-size:13px;padding:8px 12px}
+  .ext span{display:none}
+}
+@media (max-width:420px){.cols li.pic{grid-template-columns:64px 1fr;gap:14px}.pic svg{width:64px;height:64px}}
+
+/* Animation : ajoutée seulement si le visiteur l'accepte. Le défilement reste natif. */
+.anim #ouverture{height:300vh}
+.anim #ouverture .stage{position:sticky;top:0;height:100svh;min-height:0}
+.anim #owl{will-change:transform;animation:owl-in .9s cubic-bezier(.2,.8,.2,1) both}
+.anim #dot{display:block;position:absolute;border-radius:50%;background:var(--violet);will-change:transform;opacity:0}
+.anim .qa{position:absolute;inset:0;min-height:0;background:none}
+.anim .qa>*{opacity:0;transform:translateY(24px);transition:opacity .45s,transform .45s}
+.anim .qa>.on{opacity:1;transform:none}
+.anim #remplacement{height:320vh}
+.anim #remplacement .stage2{position:sticky;top:0;height:100svh;display:grid;overflow:hidden}
+.anim .step{grid-area:1/1;min-height:0;opacity:0;transform:translateY(20px);transition:opacity .4s,transform .4s}
+.anim .step.on{opacity:1;transform:none}
+.anim .step.on .v,.anim .step.on .t{animation:pop .5s .15s cubic-bezier(.2,1.4,.4,1) both}
+
+/* Attente : la chouette bascule d'avant en arrière et cligne de l'œil, seulement tant que la page ne défile pas */
+.wink{opacity:0}.wink circle{fill:var(--ink)}.wink path{fill:none;stroke:var(--violet);stroke-width:.5;stroke-linecap:round}
+.rk{transform-box:view-box;transform-origin:21.19% 88.57%}.anim.idle .rk{animation:rock 4.8s ease-in-out 1s infinite}
+.anim.idle .wink{animation:wink 5.2s 1.6s infinite}
+@keyframes rock{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}}
+@keyframes wink{0%,92%,100%{opacity:0}94%,98%{opacity:1}}
+@keyframes owl-in{from{opacity:0;translate:0 40px}}
+@keyframes pop{from{opacity:0;scale:.7}}
+@media (prefers-reduced-motion:reduce){html:not(.anim) *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div style="font-family:'Public Sans',system-ui,sans-serif;color:#0F1B2D;background:#F7F3EA;min-width:0">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><symbol id="chouette" viewBox="23.4 7.15 14.44 33.66"><path d="M34.0427 12.4277C33.9519 12.4428 33.8006 12.4882 33.7098 12.5185C33.6038 12.5639 33.5584 12.6093 33.4827 12.6698C33.4071 12.7304 33.3314 12.7909 33.2708 12.8969C33.2103 13.0179 33.1195 13.2298 33.0892 13.3509C33.0438 13.4871 33.0589 13.5779 33.0589 13.699C33.0741 13.805 33.0892 13.9412 33.1195 14.032C33.1498 14.1379 33.18 14.1833 33.2406 14.259C33.286 14.3347 33.3314 14.4104 33.4222 14.486C33.513 14.5617 33.6644 14.6828 33.7552 14.7433C33.8611 14.7888 33.8914 14.7888 33.9973 14.8039C34.0881 14.8342 34.2092 14.8644 34.3303 14.8493C34.4514 14.8342 34.5725 14.7888 34.6633 14.7585C34.7692 14.7131 34.8146 14.6677 34.9054 14.6071C34.966 14.5466 35.0568 14.486 35.1173 14.3801C35.2081 14.259 35.3141 14.032 35.3595 13.926C35.3898 13.805 35.3898 13.7898 35.3898 13.699C35.3898 13.5931 35.3898 13.472 35.3746 13.3509C35.3444 13.245 35.3141 13.1239 35.2535 13.0179C35.193 12.8969 35.0871 12.7606 34.9962 12.6698C34.8903 12.579 34.7692 12.5185 34.6481 12.4882C34.5422 12.4428 34.406 12.4428 34.3152 12.4277C34.2092 12.4125 34.1487 12.4125 34.0427 12.4277ZM27.2773 7.26659C27.0654 7.14551 27.2168 7.28172 27.2168 7.37254C27.2168 7.47848 27.2168 7.67524 27.2319 7.82659C27.2471 7.97794 27.2925 8.12929 27.3379 8.28064C27.3681 8.43199 27.4135 8.58335 27.4892 8.7347C27.5498 8.88605 27.5952 9.02226 27.7011 9.18875C27.8222 9.35524 28.0644 9.64281 28.14 9.76389C28.2157 9.86983 28.2914 9.79416 28.1552 9.86983C28.0341 9.96064 27.5952 10.1271 27.3681 10.2482C27.1411 10.3693 26.9746 10.4752 26.793 10.5963C26.6265 10.7023 26.5357 10.7628 26.3389 10.9142C26.1573 11.0655 25.9152 11.2623 25.673 11.5196C25.4157 11.7769 25.0827 12.1855 24.886 12.4277C24.7044 12.6698 24.6438 12.7455 24.5076 12.9877C24.3714 13.245 24.1898 13.5931 24.0535 13.8958C23.9325 14.1985 23.8114 14.5617 23.7357 14.8039C23.66 15.0612 23.66 15.0763 23.5995 15.379C23.5541 15.6817 23.4633 16.272 23.433 16.6201C23.4027 16.9833 23.433 17.3163 23.433 17.5282C23.433 17.7704 23.433 17.7704 23.4633 17.9823C23.5087 18.2244 23.5692 18.6179 23.6449 18.8904C23.7054 19.1779 23.7962 19.4504 23.8871 19.6925C23.9779 19.9347 24.1292 20.2071 24.22 20.3736C24.326 20.5401 24.3714 20.5855 24.4773 20.7066C24.5833 20.8428 24.7346 21.0244 24.8708 21.1606C25.0071 21.312 25.1584 21.4331 25.3249 21.5542C25.4914 21.6601 25.673 21.7812 25.8849 21.8871C26.1271 21.9931 26.4449 22.099 26.6871 22.1596C26.9292 22.205 27.2016 22.1747 27.3681 22.1747C27.5346 22.1596 27.58 22.1444 27.7011 22.1142C27.8373 22.0839 28.0038 22.0385 28.1552 21.9628C28.3065 21.8871 28.4881 21.7963 28.6092 21.7055C28.7454 21.5996 28.8362 21.4633 28.9119 21.3574C29.0027 21.2515 29.0633 21.1455 29.1238 21.0093C29.1844 20.8882 29.26 20.7369 29.3054 20.5552C29.3357 20.3888 29.3357 20.086 29.366 19.9952C29.4114 19.9044 29.4568 19.9347 29.4871 19.9801C29.5173 20.0104 29.5627 20.0406 29.6081 20.2071C29.6384 20.3736 29.7141 20.7066 29.7292 20.9942C29.7595 21.2817 29.7746 21.5996 29.7595 21.9023C29.7292 22.205 29.6535 22.5682 29.6081 22.8104C29.5476 23.0677 29.4871 23.1736 29.4114 23.3855C29.3357 23.5823 29.26 23.779 29.1087 24.0666C28.9573 24.339 28.7757 24.6871 28.4579 25.0806C28.1552 25.4893 27.5649 26.0644 27.2319 26.4428C26.8989 26.8212 26.6568 27.1239 26.4752 27.3509C26.2935 27.5779 26.2481 27.6385 26.1422 27.805C26.0211 27.9715 25.9303 28.0925 25.7789 28.3801C25.6276 28.6677 25.3854 29.1823 25.2492 29.5152C25.113 29.8331 25.0525 29.9996 24.9768 30.3023C24.9162 30.605 24.8557 30.9531 24.8103 31.3315C24.7649 31.7098 24.7346 32.2698 24.7195 32.5725C24.7044 32.8752 24.7195 32.9509 24.7195 33.1477C24.7195 33.3293 24.7346 33.6017 24.7649 33.7077C24.78 33.8288 24.7044 33.8439 24.8254 33.8136C24.9617 33.7682 25.3098 33.5412 25.5217 33.4504C25.7184 33.3596 25.9303 33.299 26.0817 33.2536C26.233 33.2233 26.2481 33.2082 26.4298 33.2082C26.5962 33.1931 26.9141 33.1779 27.0957 33.2082C27.2925 33.2233 27.4438 33.3142 27.5498 33.3747C27.6708 33.4352 27.686 33.4504 27.7919 33.5563C27.8827 33.6623 28.0492 33.9044 28.1098 34.0104C28.1552 34.1315 28.1098 34.1769 28.1249 34.2374C28.14 34.2979 28.1703 34.3131 28.1854 34.3585C28.1854 34.3888 28.1854 34.4493 28.1552 34.4644C28.14 34.4947 28.0946 34.4947 28.0492 34.4796C28.0038 34.4796 27.9887 34.4342 27.9433 34.419C27.8827 34.3888 27.7617 34.3888 27.7011 34.3585C27.6557 34.3282 27.6557 34.2979 27.6406 34.2374C27.6103 34.1769 27.58 34.0709 27.5498 34.0104C27.5346 33.965 27.5195 33.9347 27.4589 33.9044C27.4135 33.859 27.3833 33.7985 27.2471 33.7682C27.126 33.7379 26.8838 33.7228 26.6871 33.7228C26.4903 33.7379 26.3087 33.7985 26.1271 33.8439C25.9303 33.8893 25.7033 33.9801 25.5519 34.0255C25.4006 34.0861 25.3249 34.1315 25.2189 34.2071C25.0979 34.2677 25.0222 34.3131 24.8708 34.4342C24.7195 34.5552 24.4622 34.7974 24.326 34.9336C24.1898 35.085 24.1595 35.085 24.0384 35.2817C23.9173 35.4785 23.7357 35.8266 23.6449 36.0839C23.5541 36.326 23.5087 36.5531 23.4633 36.7498C23.433 36.9617 23.433 37.1736 23.433 37.325C23.433 37.4763 23.433 37.4915 23.4481 37.6579C23.4784 37.8396 23.5389 38.1574 23.5844 38.3542C23.6298 38.5358 23.66 38.6266 23.7508 38.8082C23.8417 38.9747 23.993 39.2017 24.1141 39.3682C24.2352 39.5347 24.3714 39.7012 24.4925 39.8223C24.6135 39.9433 24.7195 40.0342 24.8254 40.125C24.9465 40.2158 25.0222 40.2763 25.1735 40.352C25.3249 40.4277 25.5519 40.5488 25.7335 40.6244C25.9303 40.685 26.1573 40.7304 26.3087 40.7758C26.46 40.806 26.4903 40.806 26.6416 40.806C26.793 40.806 27.0654 40.806 27.2168 40.806C27.3681 40.806 27.3984 40.806 27.5498 40.7758C27.7011 40.7304 27.913 40.7001 28.1249 40.6244C28.3368 40.5336 28.6546 40.3671 28.806 40.2915C28.9573 40.2158 28.9119 40.2309 29.033 40.1401C29.1541 40.0493 29.366 39.8677 29.4871 39.7466C29.6081 39.6255 29.6687 39.5347 29.7746 39.4136C29.8654 39.2774 29.9714 39.1412 30.0773 38.9596C30.1681 38.7628 30.2892 38.4752 30.3649 38.2633C30.4254 38.0666 30.4557 37.9152 30.4708 37.7033C30.486 37.4915 30.5162 37.2644 30.486 37.0223C30.4708 36.7801 30.4254 36.4774 30.3649 36.2352C30.2892 35.9779 30.153 35.7206 30.0773 35.539C29.9865 35.3725 29.9714 35.3574 29.8503 35.2061C29.7292 35.0547 29.4568 34.752 29.3357 34.6309C29.2146 34.525 29.1692 34.525 29.1087 34.5098C29.0481 34.4947 29.0481 34.5098 29.0027 34.5704C28.9422 34.6158 28.8514 34.7369 28.806 34.7823C28.7606 34.8428 28.7303 34.8579 28.7 34.8731C28.6546 34.8731 28.6092 34.8579 28.5789 34.8277C28.5487 34.7974 28.4881 34.7823 28.5033 34.7217C28.5184 34.6309 28.6092 34.4644 28.6546 34.3736C28.7 34.2828 28.7757 34.2223 28.806 34.1466C28.8362 34.0709 28.8514 33.9952 28.8514 33.9196C28.8514 33.8439 28.8362 33.7682 28.806 33.6925C28.7757 33.6169 28.7454 33.5412 28.7 33.4655C28.6395 33.3898 28.5487 33.299 28.5184 33.2385C28.4881 33.1779 28.4881 33.1477 28.5033 33.1174C28.5184 33.1023 28.5487 33.072 28.6092 33.0871C28.7 33.1023 28.8665 33.1931 28.9573 33.2536C29.0481 33.3142 29.0633 33.3142 29.1844 33.4504C29.3054 33.5715 29.5325 33.8288 29.6687 34.0104C29.82 34.2071 29.9865 34.4796 30.0773 34.5704C30.153 34.6461 30.153 34.5704 30.1833 34.5401C30.2135 34.525 30.2287 34.5098 30.2438 34.4342C30.2589 34.3585 30.3044 34.1769 30.3195 34.0861C30.3346 33.9952 30.3498 33.9952 30.3195 33.859C30.2892 33.7228 30.2135 33.4201 30.1681 33.299C30.1227 33.1628 30.1076 33.1477 30.0773 33.072C30.0319 32.9963 30.0016 32.9358 29.926 32.845C29.8503 32.7542 29.6989 32.5877 29.6081 32.4969C29.5022 32.4212 29.4719 32.3909 29.366 32.3304C29.2752 32.2698 29.1541 32.2244 29.033 32.179C28.9119 32.1336 28.8816 32.1033 28.7 32.0579C28.5033 32.0277 28.1098 31.9671 27.8979 31.952C27.686 31.9369 27.6103 31.9369 27.4438 31.952C27.2773 31.9671 27.0049 31.9974 26.8838 32.0125C26.7476 32.0277 26.793 32.0125 26.6416 32.0579C26.4903 32.1185 26.0968 32.3304 25.9757 32.3606C25.8395 32.406 25.9 32.3304 25.8849 32.3001C25.8849 32.2547 25.8395 32.2698 25.9454 32.179C26.0514 32.0882 26.3087 31.8915 26.5206 31.7552C26.7325 31.6342 26.6719 31.6644 27.2017 31.4223C27.7314 31.1801 29.1238 30.5898 29.6989 30.3325C30.2589 30.0601 30.2135 30.1055 30.6071 29.8785C31.0006 29.6363 31.6968 29.1974 32.0752 28.925C32.4535 28.6525 32.6654 28.4406 32.8773 28.259C33.0892 28.0774 33.1346 28.032 33.3314 27.8201C33.513 27.6233 33.8006 27.3358 34.0276 27.0331C34.2546 26.7304 34.5573 26.2763 34.7238 26.0039C34.8903 25.7466 34.9054 25.7315 35.0265 25.4439C35.1627 25.1563 35.3898 24.6115 35.5108 24.3088C35.6168 24.0061 35.6471 23.8396 35.6925 23.6277C35.7379 23.4158 35.7681 23.2796 35.8135 23.0677C35.8438 22.8255 35.8589 22.5077 35.8741 22.2655C35.9044 22.0233 35.9195 21.8569 35.9044 21.5844C35.8892 21.312 35.8589 20.979 35.7833 20.6763C35.7227 20.3736 35.6017 20.0558 35.4806 19.7682C35.3746 19.4806 35.2384 19.1931 35.0871 18.9812C34.9357 18.739 34.7844 18.5877 34.6179 18.406C34.4362 18.2244 34.1941 18.0277 34.0427 17.9217C33.8914 17.8006 33.8611 17.7704 33.7098 17.6796C33.5584 17.6039 33.4071 17.4979 33.1346 17.3769C32.8773 17.2709 32.393 17.1044 32.1206 16.9682C31.833 16.832 31.6362 16.6958 31.4395 16.5293C31.2276 16.3628 31.0308 16.166 30.8795 15.9844C30.7281 15.8028 30.6071 15.5606 30.5314 15.4093C30.4406 15.2579 30.4254 15.2579 30.38 15.0763C30.3195 14.8947 30.2287 14.5315 30.2135 14.2893C30.1833 14.032 30.1984 13.7747 30.2135 13.5931C30.2135 13.4266 30.2287 13.3812 30.2438 13.2601C30.2589 13.139 30.2892 13.0785 30.3346 12.9271C30.3952 12.7758 30.486 12.5033 30.5616 12.352C30.6373 12.2006 30.6979 12.125 30.7735 12.019C30.8492 11.8979 30.9552 11.7769 31.0611 11.6709C31.1671 11.565 31.2881 11.4439 31.3941 11.3531C31.5152 11.2623 31.5757 11.2169 31.7422 11.1412C31.9087 11.0655 32.2265 10.9444 32.4233 10.899C32.6049 10.8385 32.6957 10.8385 32.8773 10.8233C33.0438 10.8082 33.2103 10.7779 33.4373 10.8233C33.6644 10.8536 34.0276 10.9596 34.2395 11.0201C34.4514 11.0958 34.5573 11.1866 34.6935 11.2623C34.8146 11.3228 34.9054 11.3531 35.0265 11.459C35.1627 11.565 35.3595 11.7315 35.4806 11.8828C35.6168 12.019 35.7227 12.1401 35.8287 12.3369C35.9346 12.5185 36.0557 12.7909 36.1314 13.0179C36.2071 13.245 36.2676 13.472 36.2979 13.699C36.3281 13.926 36.3281 14.1682 36.313 14.3801C36.2979 14.592 36.2827 14.7433 36.2222 14.9401C36.1616 15.152 36.0557 15.4698 35.9952 15.6212C35.9346 15.7725 35.9649 15.712 35.8741 15.8482C35.7984 15.9844 35.5562 16.3023 35.5108 16.4233C35.4503 16.5293 35.4049 16.4839 35.526 16.5142C35.6319 16.5444 36.0254 16.5293 36.2071 16.5747C36.3735 16.6201 36.4189 16.6655 36.54 16.7715C36.6611 16.8925 36.8276 17.0742 36.9184 17.2255C37.0092 17.3769 37.0244 17.619 37.0698 17.6796C37.1152 17.7552 37.1152 17.7401 37.1908 17.6644C37.2514 17.5888 37.4027 17.3617 37.4935 17.2104C37.5692 17.059 37.6449 16.8774 37.6903 16.7563C37.7508 16.6504 37.7508 16.6504 37.7811 16.5293C37.7962 16.4233 37.8265 16.2266 37.8265 16.0752C37.8417 15.9239 37.8417 15.7574 37.8265 15.6212C37.8265 15.5001 37.8114 15.4093 37.7811 15.2882C37.7357 15.152 37.6752 14.9855 37.5995 14.8342C37.5238 14.6828 37.4027 14.5012 37.2968 14.3801C37.1908 14.259 37.0244 14.1531 36.9638 14.0925C36.9033 14.032 36.9335 14.1077 36.9184 13.9866C36.9033 13.8504 36.9033 13.472 36.8881 13.2904C36.873 13.1239 36.8881 13.1693 36.8276 12.9574C36.7671 12.7455 36.6611 12.2915 36.5703 12.0493C36.4644 11.8071 36.3584 11.6558 36.2676 11.4742C36.1617 11.3077 36.1011 11.2017 35.9649 11.0201C35.8135 10.8536 35.5714 10.5963 35.42 10.4601C35.2838 10.3239 35.2384 10.2785 35.0871 10.1725C34.9357 10.0666 34.7238 9.93037 34.5119 9.80929C34.3152 9.70335 34.0427 9.5974 33.846 9.50659C33.6341 9.43091 33.4373 9.37037 33.2708 9.32497C33.1044 9.27956 33.1346 9.26443 32.8168 9.20389C32.4989 9.15848 31.7422 9.08281 31.3335 9.02226C30.94 8.96172 30.8189 8.94659 30.4254 8.84064C30.0622 8.71956 29.3962 8.4774 29.0633 8.35632C28.7454 8.23524 28.806 8.28064 28.5033 8.09902C28.2006 7.9174 27.4892 7.38767 27.2773 7.26659Z"/></symbol></svg>
 
-<header style="background:#F7F3EA;border-bottom:1px solid #DDD5C4">
-<nav style="max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px" aria-label="Navigation principale">
-<a href="#top" style="display:flex;align-items:center;gap:10px;text-decoration:none" aria-label="PseudWho, accueil">
-<img src="/assets/pseudwho-symbole.svg" alt="" style="width:36px;height:36px">
-<img src="/assets/pseudwho-wordmark.svg" alt="PseudWho" style="height:24px;width:auto">
-</a>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;font-size:15px;font-weight:500">
-<a href="#fonctionnement" style="color:#0F1B2D;text-decoration:none">Comment ça marche</a>
-<a href="#garanties" style="color:#0F1B2D;text-decoration:none">Garanties</a>
-<a href="/confidentialite/" style="color:#0F1B2D;text-decoration:none">Confidentialité</a>
-<a href="mailto:contact@pseudwho.fr?subject=Pilote%20PseudWho" style="background:#0F1B2D;color:#FFFFFF;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center">Demander un pilote</a>
-</div>
-</nav>
+<header data-t="dark">
+  <div class="wrap">
+    <a href="#ouverture" aria-label="PseudWho, accueil">
+      <img class="logo-clair" src="/assets/pseudwho-wordmark.svg" alt="" width="145" height="34">
+      <img class="logo-sombre" fetchpriority="high" src="/assets/pseudwho-wordmark-clair.svg" alt="" width="145" height="34">
+    </a>
+    <a class="pill" href="#attente">Je veux l'extension</a>
+  </div>
 </header>
 
-<section id="top" style="max-width:1200px;margin:0 auto;padding:88px 24px 96px;display:flex;flex-wrap:wrap;gap:56px;align-items:center">
-<div style="flex:1 1 460px;min-width:0">
-<p style="margin:0 0 20px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#7D5E22;background:#F5E8C8;border-radius:999px;padding:6px 14px">Extension Chrome · ChatGPT, Claude et Gemini</p>
-<h1 style="margin:0;font-size:60px;line-height:1.05;font-weight:800;letter-spacing:-0.02em">Utilisez l'IA.<br>Gardez vos données.</h1>
-<p style="margin:24px 0 0;font-size:20px;line-height:1.55;color:#4E5768;max-width:540px">PseudWho repère les noms, coordonnées et numéros sensibles avant qu'ils partent vers ChatGPT, Claude ou Gemini, et les remplace par des balises. Tout se passe dans votre navigateur : aucun compte, aucun serveur. Vous seul retrouvez les vraies valeurs.</p>
-<div style="margin-top:36px;display:flex;flex-wrap:wrap;gap:12px">
-<a href="mailto:contact@pseudwho.fr?subject=Pilote%20PseudWho" style="background:#0F1B2D;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:16px;padding:16px 26px;border-radius:8px">Demander un pilote</a>
-<a href="#fonctionnement" style="background:#FFFFFF;color:#0F1B2D;text-decoration:none;font-weight:600;font-size:16px;padding:16px 26px;border-radius:8px;border:1px solid #7C7566">Voir comment ça marche</a>
-</div>
-<p style="margin:20px 0 0;font-size:14px;color:#4E5768">100 % local : vos textes ne sont jamais envoyés à l'éditeur.</p>
-</div>
-
-<div style="flex:1 1 440px;min-width:0;background:#0F1B2D;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 2px 2px rgba(4,26,26,.08),0 12px 32px rgba(4,26,26,.18)" role="img" aria-label="Exemple : le message contenant un nom et un téléphone est transmis à l'IA avec des balises à la place">
-<div style="background:#FFFFFF;border-radius:12px;padding:20px">
-<p style="margin:0 0 10px;font-size:13px;font-weight:600;color:#4E5768;text-transform:uppercase;letter-spacing:.06em">Votre message</p>
-<p style="margin:0;font-size:17px;line-height:1.6">Peux-tu relancer <span class="hl">Jeanne Dubois</span> au <span class="hl">06 41 27 58 90</span> pour le devis ?</p>
-<p style="margin:12px 0 0;font-size:13px;font-weight:600;color:#7D5E22">2 données détectées avant l'envoi</p>
-</div>
-<div style="display:flex;justify-content:center" aria-hidden="true">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C9973A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
-</div>
-<div style="background:#FFFFFF;border-radius:12px;padding:20px">
-<p style="margin:0 0 10px;font-size:13px;font-weight:600;color:#4E5768;text-transform:uppercase;letter-spacing:.06em">Ce que reçoit l'assistant</p>
-<p style="margin:0;font-size:17px;line-height:1.8">Peux-tu relancer <span class="tag">[PERSON_cdf1283a]</span> au <span class="tag">[PHONE_17475438]</span> pour le devis ?</p>
-</div>
-<div style="display:flex;align-items:center;gap:10px;color:#FFFFFF;font-size:14px;padding:4px 4px 0">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9973A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-Les vraies valeurs restent sur votre poste.
-</div>
-</div>
+<main id="contenu">
+<section id="ouverture" aria-label="Qui ? Pour l'IA, personne.">
+  <div class="stage">
+    <svg id="owl" viewBox="23.4 7.15 14.44 33.66" width="14.44" height="33.66" aria-hidden="true"><g class="rk"><use href="#chouette" x="23.4" y="7.15" width="14.44" height="33.66"/><g class="wink"><circle cx="34.2" cy="13.63" r="1.32"/><path d="M33.2 13.7Q34.2 14.4 35.2 13.7"/></g></g></svg>
+    <div id="dot" aria-hidden="true"></div>
+    <p class="hint">Faites défiler</p>
+    <div class="qa">
+      <p class="q display">Qui&#8239;?</p>
+      <p class="a display">Pour l'IA, personne.</p>
+      <img src="/assets/pseudwho-wordmark.svg" alt="PseudWho" width="307" height="72">
+    </div>
+  </div>
 </section>
 
-<section id="fonctionnement" style="background:#FFFFFF;border-top:1px solid #DDD5C4;border-bottom:1px solid #DDD5C4">
-<div style="max-width:1200px;margin:0 auto;padding:96px 24px">
-<h2 style="margin:0;font-size:40px;line-height:1.15;font-weight:800;letter-spacing:-0.01em">Trois étapes, sans changer vos habitudes</h2>
-<p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:#4E5768;max-width:680px">Vos équipes continuent d'écrire dans ChatGPT, Claude ou Gemini. PseudWho s'intercale juste avant l'envoi, dans un panneau latéral.</p>
-<div style="margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px">
-<div style="background:#F7F3EA;border-radius:12px;padding:28px">
-<p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;color:#7D5E22">01</p>
-<h3 style="margin:12px 0 0;font-size:22px;font-weight:700">Détecter</h3>
-<p style="margin:10px 0 0;font-size:16px;line-height:1.6;color:#4E5768">Une IA embarquée dans le navigateur repère noms, entreprises, adresses, e-mails, téléphones, IBAN, cartes, identifiants et clés techniques, dans vos textes, PDF et fichiers Excel.</p>
-</div>
-<div style="background:#F7F3EA;border-radius:12px;padding:28px">
-<p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;color:#7D5E22">02</p>
-<h3 style="margin:12px 0 0;font-size:22px;font-weight:700">Remplacer</h3>
-<p style="margin:10px 0 0;font-size:16px;line-height:1.6;color:#4E5768">Chaque donnée devient une balise. Vous validez chaque remplacement, puis insérez la version approuvée. L'envoi reste manuel.</p>
-</div>
-<div style="background:#F7F3EA;border-radius:12px;padding:28px">
-<p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;color:#7D5E22">03</p>
-<h3 style="margin:12px 0 0;font-size:22px;font-weight:700">Restituer</h3>
-<p style="margin:10px 0 0;font-size:16px;line-height:1.6;color:#4E5768">Collez la réponse de l'IA dans PseudWho : les vraies valeurs réapparaissent, localement. Ou choisissez de masquer définitivement.</p>
-</div>
-</div>
-</div>
+<section id="remplacement" aria-label="Comment PseudWho remplace vos données">
+  <div class="stage2">
+    <div class="step on">
+      <h2>Vous, vous le savez.</h2>
+      <p class="label">Ce que vous écrivez</p>
+      <p class="msg">Relance <span class="v">Jeanne Dubois</span> au <span class="v">06 41 27 58 90</span> pour le devis.</p>
+      <p class="note"></p>
+    </div>
+    <div class="step">
+      <h2>L'IA n'a pas besoin de le savoir.</h2>
+      <p class="label">Ce que l'IA reçoit</p>
+      <p class="msg">Relance <span class="t">[PERSON_cdf1283a]</span> au <span class="t">[PHONE_8a41f0c2]</span> pour le devis.</p>
+      <p class="note"></p>
+    </div>
+    <div class="step">
+      <h2>Les noms reviennent. Chez vous seulement.</h2>
+      <p class="label">La réponse, sur votre écran</p>
+      <p class="msg">Bonjour <span class="v">Jeanne Dubois</span>, je reviens vers vous au sujet du devis.</p>
+      <p class="note">L'IA a répondu à [PERSON_cdf1283a]. Vous lisez son vrai nom.</p>
+    </div>
+  </div>
 </section>
 
-<section id="garanties" style="max-width:1200px;margin:0 auto;padding:96px 24px">
-<h2 style="margin:0;font-size:40px;line-height:1.15;font-weight:800;letter-spacing:-0.01em">Conçu pour un DPO exigeant</h2>
-<div style="margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px 48px">
-<div style="display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #DDD5C4">
-<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7D5E22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-<div><h3 style="margin:0;font-size:19px;font-weight:700">100 % local</h3><p style="margin:6px 0 0;font-size:16px;line-height:1.6;color:#4E5768">Aucun compte, aucun serveur, aucun analytics. L'extension n'a même pas le droit de se connecter à Internet.</p></div>
-</div>
-<div style="display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #DDD5C4">
-<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7D5E22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-<div><h3 style="margin:0;font-size:19px;font-weight:700">Coffre chiffré sur votre poste</h3><p style="margin:6px 0 0;font-size:16px;line-height:1.6;color:#4E5768">Session temporaire en mémoire, ou coffre chiffré (AES-GCM) ouvert avec votre phrase secrète. Verrouillage automatique.</p></div>
-</div>
-<div style="display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #DDD5C4">
-<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7D5E22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
-<div><h3 style="margin:0;font-size:19px;font-weight:700">Vous gardez la main</h3><p style="margin:6px 0 0;font-size:16px;line-height:1.6;color:#4E5768">Trois niveaux de contrôle : automatique, supervisé, strict. Rien n'est inséré sans votre confirmation.</p></div>
-</div>
-<div style="display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #DDD5C4">
-<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7D5E22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
-<div><h3 style="margin:0;font-size:19px;font-weight:700">Accès limité aux sites choisis</h3><p style="margin:6px 0 0;font-size:16px;line-height:1.6;color:#4E5768">PseudWho n'agit sur ChatGPT, Claude ou Gemini qu'après votre autorisation explicite, site par site.</p></div>
-</div>
-</div>
-<p style="margin:40px 0 0;font-size:15px;line-height:1.6;color:#4E5768;max-width:820px">Aucun détecteur n'est infaillible, et le contexte d'un message peut suffire à reconnaître quelqu'un : relisez avant de partager. PseudWho ne protège pas non plus un poste déjà compromis. Nos limites sont écrites noir sur blanc dans notre <a href="/confidentialite/">politique de confidentialité</a>.</p>
+<section class="block hero">
+  <div class="wrap">
+    <p class="kicker">Extension pour Chrome, bientôt disponible</p>
+    <h1>Utilisez l'IA sans dire qui.</h1>
+    <p class="lead">PseudWho s'ajoute à votre navigateur et remplace les noms, numéros et adresses e-mail avant que votre message parte vers ChatGPT, Claude ou Gemini.</p>
+    <form novalidate>
+      <div class="hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
+      <div><label for="mail1">Votre adresse e-mail</label><input id="mail1" type="email" autocomplete="email" placeholder="vous@exemple.fr" required aria-describedby="st1"></div>
+      <button class="btn">Je veux l'extension</button>
+      <p class="status" role="status" id="st1"></p>
+    </form>
+    <p class="under">Rien à installer aujourd'hui. Nous vous écrivons quand elle sera sur le Chrome Web Store.</p>
+  </div>
 </section>
 
-<section id="contact" style="background:#0F1B2D;color:#FFFFFF">
-<div style="max-width:1200px;margin:0 auto;padding:88px 24px;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between">
-<div style="flex:1 1 480px;min-width:0">
-<h2 style="margin:0;font-size:40px;line-height:1.15;font-weight:800">Testez PseudWho dans votre organisation</h2>
-<p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:#D9DEE6">Pilote accompagné : installation sur vos postes, prise en main par les équipes et bilan avec votre DPO.</p>
-</div>
-<a href="mailto:contact@pseudwho.fr?subject=Pilote%20PseudWho" style="background:#C9973A;color:#0F1B2D;text-decoration:none;font-weight:700;font-size:17px;padding:18px 30px;border-radius:8px">contact@pseudwho.fr</a>
-</div>
+<section class="block usages" id="usages">
+  <div class="wrap">
+    <h2>Au quotidien comme au travail.</h2>
+    <div class="seg" role="tablist" aria-label="Usage">
+      <button role="tab" id="tab-q" aria-controls="pan-q" aria-selected="true">Au quotidien</button>
+      <button role="tab" id="tab-t" aria-controls="pan-t" aria-selected="false" tabindex="-1">Au travail</button>
+    </div>
+    <p class="desc" data-for="q">L'extension s'ouvre à côté de votre IA. Un seul bouton, essayez-le ci-dessous.</p>
+    <p class="desc" data-for="t" hidden>Vous relisez chaque remplacement, vous traitez vos PDF et fichiers Excel, vous choisissez le niveau de contrôle.</p>
+
+    <div class="browser">
+      <div class="bar"><i aria-hidden="true"></i><span class="url">chatgpt.com</span><span class="ext"><svg aria-hidden="true"><use href="#chouette"/></svg><span>Extension PseudWho</span></span></div>
+      <div class="screen">
+        <div class="page">
+          <p class="label">Votre message dans ChatGPT</p>
+          <p class="composer" id="composer"></p>
+          <p class="state" role="status" id="state">Message non envoyé.</p>
+        </div>
+        <div>
+          <div class="panel" role="tabpanel" id="pan-q" aria-labelledby="tab-q">
+            <img src="/assets/pseudwho-wordmark.svg" alt="PseudWho" width="119" height="28" loading="lazy">
+            <h3>Voici ce que ChatGPT recevra</h3>
+            <p class="bubble">Relance <span class="t">[PERSON_cdf1283a]</span> au <span class="t">[PHONE_8a41f0c2]</span> pour le devis.</p>
+            <button type="button" class="btn go">Tout est bon, insérer dans ChatGPT</button>
+          </div>
+          <div class="panel" role="tabpanel" id="pan-t" aria-labelledby="tab-t" hidden>
+            <img src="/assets/pseudwho-wordmark.svg" alt="PseudWho" width="119" height="28" loading="lazy">
+            <h3>Données trouvées dans votre document</h3>
+            <div>
+              <div class="row"><span><b>Jeanne Dubois</b> <span class="t">[PERSON_cdf1283a]</span><span class="kept" hidden>ne sera pas remplacé</span></span><button type="button" class="link" data-i="0" aria-label="Laisser tel quel : Jeanne Dubois">Laisser tel quel</button></div>
+              <div class="row"><span><b>06 41 27 58 90</b> <span class="t">[PHONE_8a41f0c2]</span><span class="kept" hidden>ne sera pas remplacé</span></span><button type="button" class="link" data-i="1" aria-label="Laisser tel quel : 06 41 27 58 90">Laisser tel quel</button></div>
+            </div>
+            <p class="label">Contrôle : automatique, supervisé ou strict</p>
+            <button type="button" class="btn go">Valider les remplacements</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p data-for="t" hidden style="margin-top:24px"><a class="btn" href="mailto:contact@pseudwho.fr?subject=Pilote%20PseudWho">Demander un pilote</a></p>
+  </div>
 </section>
 
-<footer style="background:#0A1320;color:#C3C9D3">
-<div style="max-width:1200px;margin:0 auto;padding:40px 24px;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center;font-size:14px;line-height:1.6">
-<div style="display:flex;align-items:center;gap:10px">
-<img src="/assets/pseudwho-symbole.svg" alt="" style="width:28px;height:28px">
-<img src="/assets/pseudwho-wordmark-clair.svg" alt="PseudWho" style="height:18px;width:auto">
-</div>
-<p style="margin:0;flex:1 1 360px">PseudWho est édité par Lazaar Corp, SASU, 59 rue de Ponthieu, 75008 Paris · RCS Paris 994 698 736</p>
-<div style="display:flex;gap:20px">
-<a href="/confidentialite/" style="color:#FFFFFF">Confidentialité</a>
-<a href="/confidentialite/#mentions" style="color:#FFFFFF">Mentions légales</a>
-</div>
-</div>
+<section class="block proofs">
+  <div class="wrap">
+    <h2>Ce que nous promettons, et ce que nous ne promettons pas.</h2>
+    <div class="cols">
+      <div>
+        <h3>Ce qui reste chez vous</h3>
+        <ul>
+          <li class="pic"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#16141f"/><path transform="translate(27 20)" d="M10 26C1 26 0 13 10 13C12 2 30 2 32 13C42 13 42 26 32 26Z" fill="none" stroke="#f2f1f6" stroke-width="4" stroke-linejoin="round"/><path transform="translate(28 18)" d="M0 0L40 26" stroke="#a78bfa" stroke-width="5" stroke-linecap="round"/><use href="#chouette" x="40.7" y="56" width="14.6" height="34" fill="#a78bfa"/></svg><div><strong>100 % local</strong>Aucun compte, aucun serveur, aucun analytics. L'extension n'a même pas le droit de se connecter à Internet.</div></li>
+          <li class="pic"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#16141f"/><path transform="translate(34 20)" d="M0 22L0 14C0-5 28-5 28 14L28 22" fill="none" stroke="#f2f1f6" stroke-width="5" stroke-linecap="round"/><rect x="26" y="42" width="44" height="36" rx="8" fill="#a78bfa"/><use href="#chouette" x="42.9" y="48" width="10.3" height="24" fill="#16141f"/></svg><div><strong>Un coffre chiffré sur votre poste</strong>Session temporaire en mémoire, ou coffre chiffré ouvert avec votre phrase secrète. Verrouillage automatique.</div></li>
+          <li class="pic"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#16141f"/><use href="#chouette" x="39.8" y="14" width="16.3" height="38" fill="#a78bfa"/><rect x="18" y="58" width="60" height="24" rx="12" fill="#f2f1f6"/><path transform="translate(42 64)" d="M0 5L4.5 9.5L12 0" fill="none" stroke="#16141f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><strong>Vous gardez la main</strong>Rien n'est inséré sans votre confirmation, et PseudWho n'agit que sur les sites que vous avez autorisés.</div></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Les limites</h3>
+        <ul>
+          <li class="pic"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#16141f"/><use href="#chouette" x="17" y="22" width="22" height="52" fill="#a78bfa"/><rect x="49" y="26" width="30" height="10" rx="5" fill="#a78bfa"/><rect x="49" y="43" width="22" height="10" rx="5" fill="#a78bfa"/><rect x="49" y="60" width="30" height="10" rx="5" fill="none" stroke="#f2f1f6" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/></svg><div><strong>Aucun détecteur n'est infaillible</strong>Une donnée peut passer : relisez avant d'envoyer.</div></li>
+          <li class="pic"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#16141f"/><use href="#chouette" x="37.3" y="23" width="21.5" height="50" fill="#a78bfa"/><rect x="11.5" y="29.5" width="21" height="7" rx="3.5" fill="none" stroke="#f2f1f6" stroke-width="3"/><rect x="17.5" y="59.5" width="15" height="7" rx="3.5" fill="none" stroke="#f2f1f6" stroke-width="3"/><rect x="63.5" y="29.5" width="15" height="7" rx="3.5" fill="none" stroke="#f2f1f6" stroke-width="3"/><rect x="62" y="58" width="24" height="10" rx="5" fill="#a78bfa"/></svg><div><strong>Le contexte peut suffire</strong>Même sans nom, un message peut permettre de reconnaître quelqu'un.</div></li>
+          <li class="pic"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#16141f"/><rect x="22" y="36" width="52" height="34" rx="4" fill="none" stroke="#f2f1f6" stroke-width="4"/><rect x="12" y="78" width="72" height="5" rx="2.5" fill="#f2f1f6"/><use href="#chouette" x="42.0" y="39" width="12.0" height="28" fill="#a78bfa"/><path transform="translate(38 10)" d="M0 7C5-1 15-1 20 7C15 15 5 15 0 7Z" fill="#16141f" stroke="#a78bfa" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="17" r="3.5" fill="#a78bfa"/></svg><div><strong>Un poste compromis reste compromis</strong>PseudWho ne le protège pas. Le détail est dans la <a href="/confidentialite/">politique de confidentialité</a>.</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="attente">
+  <div class="wrap">
+    <h2>L'extension arrive bientôt.</h2>
+    <ol class="steps">
+      <li>Vous laissez votre adresse e-mail.</li>
+      <li>Nous vous écrivons quand PseudWho est sur le Chrome Web Store.</li>
+      <li>Vous l'ajoutez à Chrome. Aucun logiciel à installer sur l'ordinateur.</li>
+    </ol>
+    <form novalidate>
+      <div class="hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
+      <div><label for="mail2">Votre adresse e-mail</label><input id="mail2" type="email" autocomplete="email" placeholder="vous@exemple.fr" required aria-describedby="st2"></div>
+      <button class="btn">Je veux l'extension</button>
+      <p class="status" role="status" id="st2"></p>
+    </form>
+    <p style="font-size:14px"><a href="/confidentialite/">Confidentialité</a></p>
+    <div class="show">
+      <h3>Qui ? Nous avons 183 façons de ne pas le dire.</h3>
+      <div class="ticker" id="ticker" aria-hidden="true"><span class="w rest">Pseud<b>Who</b></span><svg><use href="#chouette"/></svg></div>
+      <button type="button" class="ghost" id="pause" hidden>Mettre l'animation en pause</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="/assets/pseudwho-wordmark-clair.svg" alt="PseudWho" width="119" height="28" loading="lazy">
+    <p style="flex:1 1 360px">PseudWho est édité par Lazaar Corp, SASU, 59 rue de Ponthieu, 75008 Paris · RCS Paris 994 698 736</p>
+    <p><a href="/confidentialite/">Confidentialité</a><a href="/confidentialite/#mentions">Mentions légales</a></p>
+  </div>
 </footer>
-</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// Liste d'attente : inscription.php (une inscription par adresse, voir confidentialité)
+const FORM_ENDPOINT = '/inscription.php';
+const T0 = Date.now();
+const MSG = {
+  invalide: 'Saisissez une adresse e-mail valide, par exemple vous@exemple.fr.',
+  ok: 'C’est noté. Nous vous écrirons quand l’extension sera disponible.',
+  trop_vite: 'Un instant, réessayez dans quelques secondes.',
+  limite: 'Trop d’essais. Réessayez dans une heure ou écrivez à contact@pseudwho.fr.',
+  erreur: 'L’envoi a échoué. Réessayez ou écrivez à contact@pseudwho.fr.'
+};
+$$('form').forEach(f => f.addEventListener('submit', async e => {
+  e.preventDefault();
+  const input = $('input[type=email]', f), status = $('.status', f), btn = $('button', f);
+  if (!input.value || !input.checkValidity()) { status.textContent = MSG.invalide; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+  input.removeAttribute('aria-invalid');
+  btn.disabled = true; status.textContent = 'Envoi en cours…';
+  let etat = 'erreur';
+  try {
+    const r = await fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: input.value, site: $('[name=site]', f).value, t: T0 }) });
+    const j = await r.json().catch(() => ({}));
+    etat = r.ok ? 'ok' : (MSG[j.etat] ? j.etat : 'erreur');
+  } catch {}
+  btn.disabled = false;
+  if (etat === 'invalide') { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+  status.textContent = MSG[etat];
+  if (etat === 'ok') f.reset();
+}));
+
+// Bascule des usages
+const tabs = $$('[role=tab]');
+function select(tab) {
+  const k = tab.id.slice(4);
+  tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; });
+  $$('[data-for]').forEach(d => d.hidden = d.dataset.for !== k);
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => select(t));
+  t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[1 - i]; n.focus(); select(n); } });
+});
+
+// Démo : l'extension insère le message pseudonymisé dans ChatGPT.
+const RAW = ['Jeanne Dubois', '06 41 27 58 90'], TAG = ['[PERSON_cdf1283a]', '[PHONE_8a41f0c2]'];
+const composer = $('#composer'), state = $('#state'), kept = [false, false];
+let done = false;
+function write(parts) {
+  composer.innerHTML = `Relance ${parts[0]} au ${parts[1]} pour le devis.`;
+}
+function reset() {
+  done = false; write(RAW);
+  state.textContent = 'Message non envoyé.';
+  $$('.go').forEach(b => b.textContent = b.closest('#pan-q') ? 'Tout est bon, insérer dans ChatGPT' : 'Valider les remplacements');
+}
+$$('.go').forEach(b => b.addEventListener('click', () => {
+  if (done) { reset(); return; }
+  const expert = !!b.closest('#pan-t');
+  write(RAW.map((v, i) => expert && kept[i] ? v : `<span class="t">${TAG[i]}</span>`));
+  done = true; b.textContent = 'Rejouer la démo';
+  state.textContent = 'Version pseudonymisée insérée après confirmation. Le message n’est pas envoyé.';
+}));
+$$('.link').forEach(b => b.addEventListener('click', () => {
+  const i = +b.dataset.i, row = b.closest('.row');
+  kept[i] = !kept[i];
+  $('.kept', row).hidden = !kept[i]; $('.t', row).hidden = kept[i];
+  b.textContent = kept[i] ? 'Rétablir' : 'Laisser tel quel';
+  b.setAttribute('aria-label', `${b.textContent} : ${RAW[i]}`);
+  reset();
+}));
+reset();
+tabs.forEach(t => ['click', 'keydown'].forEach(ev => t.addEventListener(ev, e => { if (ev === 'click' || e.key.startsWith('Arrow')) reset(); })));
+
+// Animation au défilement. ?anim force l'animation quand le système demande moins de mouvement.
+if (location.search.includes('anim') || !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');
+const animated = document.documentElement.classList.contains('anim');
+const header = $('header'), open = $('#ouverture'), swap = $('#remplacement'), stage = $('.stage', open), owl = $('#owl'), dot = $('#dot'), hint = $('.hint'), qa = $$('.qa > *'), steps = $$('.step');
+const clamp = v => Math.min(1, Math.max(0, v));
+const progress = el => clamp(-el.getBoundingClientRect().top / (el.offsetHeight - innerHeight));
+// Centre et rayon du point du « ? », en proportion du dessin.
+const DOT = { x: 0.2119, y: 0.8857, r: 0.1021 };
+let cover = 1;
+function measure() {
+  if (!animated) return;
+  const w = owl.clientWidth || owl.getBoundingClientRect().width, h = owl.clientHeight || owl.getBoundingClientRect().height;
+  const left = (stage.clientWidth - w) / 2, top = (stage.clientHeight - h) / 2;
+  const cx = left + DOT.x * w, cy = top + DOT.y * h, r = DOT.r * h;
+  Object.assign(dot.style, { left: cx - r + 'px', top: cy - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px' });
+  owl.style.transformOrigin = `${DOT.x * 100}% ${DOT.y * 100}%`;
+  cover = Math.hypot(Math.max(cx, stage.clientWidth - cx), Math.max(cy, stage.clientHeight - cy)) / r * 1.05;
+}
+function frame() {
+  document.documentElement.classList.toggle('idle', animated && scrollY < 24);
+  let theme = 'light';
+  const openBottom = open.getBoundingClientRect().bottom;
+  if (animated) {
+    const p = progress(open), g = clamp(p / .55);
+    owl.style.transform = `scale(${1 + g * g * 2})`;
+    dot.style.opacity = g > .02 ? 1 : 0;
+    dot.style.transform = `scale(${1 + (cover - 1) * g * g * g})`;
+    hint.style.opacity = 1 - clamp(p * 8);
+    [.55, .68, .78].forEach((at, i) => qa[i].classList.toggle('on', p >= at));
+    if (openBottom > 40) theme = g > .8 ? 'violet' : 'dark';
+    const n = Math.min(2, Math.floor(progress(swap) * 3));
+    steps.forEach((s, i) => s.classList.toggle('on', i === n));
+  } else if (openBottom > 40) {
+    theme = $('.qa').getBoundingClientRect().top < 40 ? 'violet' : 'dark';
+  }
+  header.dataset.t = theme;
+}
+let ticking = false;
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } }, { passive: true });
+addEventListener('resize', () => { measure(); frame(); });
+measure(); frame();
+
+// Logo en mouvement : tourne seulement s'il est à l'écran, onglet visible et non mis en pause.
+(() => {
+  const box = $('#ticker'), owlT = $('svg', box), btn = $('#pause');
+  const words = "Qui va là;Qui est-ce;Qui c'est;Qui vive;On se connaît;Qui sait;Qui l'eût cru;Devinez qui;Cherchez l'intrus;Mystère;Mystère et boule de gomme;Incognito;Masqué;Déguisé;Bal masqué;Fausse moustache;Moustachu;Faux nez;Nom de code;Alias;Pseudo;Agent secret;Sous couverture;Profil bas;Passe-muraille;Tour de passe-passe;Ni vu ni connu;Cache-cache;Coucou;Pouf;Comme une ombre;Chut;Psst;Motus;Bouche cousue;Entre nous;Secret défense;En douce;À pas de loup;Sur la pointe des pieds;Sans nom;Hou hou;Chouette alors;Hulule;Hibou ou chouette;Oiseau de nuit;Yeux de chouette;Perché;Bien vu;Qui;Où;Quand;À qui;Lequel;C'est qui;Qui ça;Qui donc;Qui frappe;Qui sonne;À qui le tour;C'est à quel sujet;Un certain quelqu'un;Quelqu'un;Machin;Bidule;Trucmuche;Tartempion;Chose;Monsieur X;Madame X;Inconnu au bataillon;Jamais vu;Ça ne me dit rien;Aucune idée;Allez savoir;Mystérieux inconnu;Énigme;Devinette;Charade;Langue au chat;Point d'interrogation;Cherchez encore;Enquête en cours;Aucun indice;Piste froide;Affaire classée;Élémentaire;Qui dit mieux;Loup de velours;Cagoule;Capuche relevée;Col relevé;Lunettes noires;Perruque;Postiche;Nez rouge;Grimé;Costume de scène;En coulisses;Nom de plume;Nom de scène;Surnom;Sobriquet;Petit nom;Trompe-l'œil;En civil;Trench et chapeau;Barbe postiche;Silhouette;Double vie;Identité secrète;Héros masqué;Carnaval;Hop;Et voilà;Rien dans les manches;Rien dans les poches;Sous le chapeau;Cape d'invisibilité;Invisible;Envolé;Évaporé;Volatilisé;Escamoté;Éclipse;Écran de fumée;Poudre d'escampette;Brouillard;Dans le flou;Illusion;Mirage;Courant d'air;Furtif;Mode ninja;Derrière le rideau;Introuvable;Attrape-moi;Colin-maillard;Chat perché;Loup y es-tu;Silence radio;Lèvres scellées;Sceau du secret;Confidentiel;Pour vos yeux seulement;Top secret;Sous clé;Au coffre;Sous scellés;Entre les lignes;À demi-mot;À mots couverts;Tout bas;À voix basse;Murmure;Sans un bruit;En catimini;En tapinois;En sourdine;Sans laisser de trace;Rien à signaler;Je n'ai rien vu;Je ne dirai rien;Secret bien gardé;Bien au chaud;Ça reste ici;Entre quatre murs;Ulule;Chouette planque;Chouette alibi;Vol silencieux;Plume discrète;Nichoir;Sur sa branche;Clair de lune;Hibou discret;Chouette effraie;Chevêche;Hulotte;Grand-duc;Tête à 270 degrés;Ébouriffé;Battement d'ailes".split(';');
+  let current = $('.w', box), bag = [], timer = 0, seen = false, paused = false;
+  // La chouette suit la fin du mot ; seules des transformations changent, donc aucun décalage de mise en page.
+  function place(el, shift = 0) {
+    const o = owlT.getBoundingClientRect().width || parseFloat(getComputedStyle(box).fontSize) * .6;
+    const w = el.offsetWidth, k = Math.min(1, (box.clientWidth - 8) / (w + o));
+    el.style.transform = `translate(${-(w + o) / 2 * k}px, calc(-50% + ${shift}%)) scale(${k})`;
+    el.style.transformOrigin = '0 50%';
+    owlT.style.transform = `translate(${(w - o) / 2 * k}px, -50%) scale(${k})`;
+    owlT.style.transformOrigin = '0 50%';
+  }
+  function next() {
+    if (!bag.length) bag = [...words].sort(() => Math.random() - .5);
+    const el = document.createElement('span'), old = current;
+    el.className = 'w'; el.textContent = bag.pop(); el.style.opacity = 0;
+    box.appendChild(el);
+    place(el, 70);
+    el.getBoundingClientRect();
+    el.style.opacity = 1; place(el);
+    old.style.opacity = 0; old.style.transform = old.style.transform.replace(/-50% \+ -?\d+%/, '-50% + -70%');
+    setTimeout(() => old.remove(), 450);
+    current = el;
+  }
+  function sync() {
+    const run = animated && seen && !paused && !document.hidden;
+    if (run && !timer) timer = setInterval(next, 1600);
+    if (!run && timer) { clearInterval(timer); timer = 0; }
+  }
+  document.fonts.ready.then(() => place(current));
+  addEventListener('resize', () => place(current));
+  if (!animated) return;
+  btn.hidden = false;
+  btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Relancer l’animation' : 'Mettre l’animation en pause'; sync(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }, { threshold: .3 }).observe(box);
+  document.addEventListener('visibilitychange', sync);
+})();
+</script>
 </body>
 </html>

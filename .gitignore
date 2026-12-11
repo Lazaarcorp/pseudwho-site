@@ -1,0 +1,3 @@
+# Données collectées sur le serveur : ne jamais les versionner ni les écraser au déploiement
+_donnees/*
+!_donnees/.htaccess
